@@ -1,0 +1,5 @@
+# Runtime dependencies (what the collector needs to run)
+feedparser>=6.0,<7      # parses RSS/Atom feeds, handles messy real-world XML
+requests>=2.32,<3       # HTTP client for article pages and robots.txt
+trafilatura>=2.0,<3     # pulls the main article text out of a web page
+PyYAML>=6.0,<7          # reads config/feeds.yaml

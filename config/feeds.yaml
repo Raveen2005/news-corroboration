@@ -1,0 +1,98 @@
+# Outlets the collector polls.
+#
+# Fields
+#   id         short stable name, used as a foreign key in the database
+#   name       display name
+#   country    where the outlet is based (lk = Sri Lanka)
+#   feeds      one or more RSS/Atom URLs (pick "top" or "world" feeds, not every section)
+#   wires      wire agencies this outlet is known to republish. In step 4 a story
+#              that is really a wire copy counts once, not once per outlet.
+#   enabled    set false to skip a feed without deleting it
+#
+# Feed URLs move around. Run `python -m newscorr check-feeds` after editing
+# this file, and disable or fix any feed that fails.
+
+settings:
+  user_agent: "NewsCorroborationBot/0.1 (student research project; +https://github.com/YOUR_USERNAME/news-corroboration)"
+  poll_interval_minutes: 15
+  request_timeout_seconds: 20
+  per_host_delay_seconds: 3      # wait between two requests to the same site
+  max_new_articles_per_feed: 30  # cap per run, so a first run is not a flood
+  database_path: data/news.db
+
+outlets:
+  # ---------- Sri Lanka ----------
+  - id: dailymirror
+    name: Daily Mirror (LK)
+    country: lk
+    feeds: ["https://www.dailymirror.lk/RSS_Feeds/breaking-news/108"]
+    wires: [AFP, Reuters]
+    enabled: true
+
+  - id: adaderana
+    name: Ada Derana (English)
+    country: lk
+    feeds: ["https://www.adaderana.lk/rss.php"]
+    wires: [AFP, Reuters]
+    enabled: true
+
+  - id: economynext
+    name: EconomyNext
+    country: lk
+    feeds: ["https://economynext.com/feed/"]
+    wires: [Reuters]
+    enabled: true
+
+  - id: newsfirst
+    name: Newsfirst (English)
+    country: lk
+    feeds: ["https://english.newsfirst.lk/feed"]
+    wires: []
+    enabled: true
+
+  - id: island
+    name: The Island
+    country: lk
+    feeds: ["https://island.lk/feed/"]
+    wires: [AFP, IANS]
+    enabled: true
+
+  - id: colombogazette
+    name: Colombo Gazette
+    country: lk
+    feeds: ["https://colombogazette.com/feed/"]
+    wires: [AFP, Reuters]
+    enabled: true
+
+  # ---------- International ----------
+  - id: bbc
+    name: BBC News
+    country: gb
+    feeds: ["https://feeds.bbci.co.uk/news/world/rss.xml"]
+    wires: []            # BBC writes its own copy
+    enabled: true
+
+  - id: aljazeera
+    name: Al Jazeera English
+    country: qa
+    feeds: ["https://www.aljazeera.com/xml/rss/all.xml"]
+    wires: [Reuters, AP, AFP]
+    enabled: true
+
+  - id: guardian
+    name: The Guardian
+    country: gb
+    feeds: ["https://www.theguardian.com/world/rss"]
+    wires: [AP, Reuters, AFP, PA]
+    enabled: true
+
+  - id: thehindu
+    name: The Hindu
+    country: in
+    feeds: ["https://www.thehindu.com/news/international/feeder/default.rss"]
+    wires: [PTI, Reuters, AFP, AP]
+    enabled: true
+
+  # Reuters and AP no longer publish public RSS feeds, so they are not polled
+  # directly. Their stories still reach us through the outlets above, which
+  # is exactly the syndication step 4 has to detect.

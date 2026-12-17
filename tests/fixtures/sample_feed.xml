@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Example News</title>
+    <link>https://example.com/</link>
+    <item>
+      <title>Central bank holds rates steady</title>
+      <link>http://Example.com/business/rates?utm_source=rss&amp;utm_medium=feed#top</link>
+      <description>The central bank kept its policy rate unchanged.</description>
+      <pubDate>Wed, 16 Dec 2026 08:30:00 +0530</pubDate>
+    </item>
+    <item>
+      <title>Floods hit southern districts</title>
+      <link>https://example.com/news/floods</link>
+      <description>(AFP) - Heavy rain caused flooding.</description>
+      <pubDate>Wed, 16 Dec 2026 10:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title></title>
+      <link>https://example.com/news/no-title</link>
+    </item>
+  </channel>
+</rss>
