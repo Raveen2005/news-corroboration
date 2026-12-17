@@ -13,7 +13,7 @@
 # this file, and disable or fix any feed that fails.
 
 settings:
-  user_agent: "NewsCorroborationBot/0.1 (student research project; +https://github.com/YOUR_USERNAME/news-corroboration)"
+  user_agent: "NewsCorroborationBot/0.1 (student research project; +https://github.com/Raveen2005/news-corroboration)"
   poll_interval_minutes: 15
   request_timeout_seconds: 20
   per_host_delay_seconds: 3      # wait between two requests to the same site
