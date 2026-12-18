@@ -3,3 +3,7 @@ feedparser>=6.0,<7      # parses RSS/Atom feeds, handles messy real-world XML
 requests>=2.32,<3       # HTTP client for article pages and robots.txt
 trafilatura>=2.0,<3     # pulls the main article text out of a web page
 PyYAML>=6.0,<7          # reads config/feeds.yaml
+
+# Step 8: clustering (only `python -m newscorr cluster` needs these)
+scikit-learn>=1.5,<2            # AgglomerativeClustering
+sentence-transformers>=3.0,<7   # turns text into vectors (downloads ~90 MB model on first use)

@@ -4,6 +4,7 @@
     python -m newscorr collect --loop       # keep running, every poll_interval_minutes
     python -m newscorr check-feeds          # test every feed URL in the config
     python -m newscorr stats                # what is in the database so far
+    python -m newscorr cluster              # group recent articles into events (step 8)
 """
 
 from __future__ import annotations
@@ -71,6 +72,24 @@ def cmd_stats(args) -> None:
         print(f"{r['outlet_id']:<16}{r['n']:>9}{r['with_text'] or 0:>11}  {r['latest'] or '-'}")
 
 
+def cmd_cluster(args) -> None:
+    # Imported here so `collect` never has to load the ML libraries.
+    from .cluster import SentenceTransformerEmbedder, run_clustering
+
+    cfg = load_config(args.config)
+    storage = Storage(cfg.settings.database_path)
+    groups = run_clustering(storage, SentenceTransformerEmbedder(), hours=args.hours,
+                            threshold=args.threshold, min_outlets=args.min_outlets)
+    if not groups:
+        print("No events found. Collect more news, or try a higher --threshold.")
+        return
+    for i, group in enumerate(groups, 1):
+        outlets = sorted({a.outlet_id for a in group})
+        print(f"\nEvent {i}: {len(group)} articles from {len(outlets)} outlets ({', '.join(outlets)})")
+        for a in group:
+            print(f"   [{a.outlet_id}] {a.title}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="newscorr")
     parser.add_argument("--config", default="config/feeds.yaml")
@@ -81,6 +100,13 @@ def main() -> None:
     p.set_defaults(func=cmd_collect)
     sub.add_parser("check-feeds", help="test every feed URL").set_defaults(func=cmd_check_feeds)
     sub.add_parser("stats", help="summarise the database").set_defaults(func=cmd_stats)
+    p = sub.add_parser("cluster", help="group recent articles into events")
+    p.add_argument("--hours", type=int, default=48, help="time window (default 48)")
+    p.add_argument("--threshold", type=float, default=0.4,
+                   help="max cosine distance inside an event (default 0.4)")
+    p.add_argument("--min-outlets", type=int, default=2,
+                   help="keep events reported by at least this many outlets (default 2)")
+    p.set_defaults(func=cmd_cluster)
 
     args = parser.parse_args()
     logging.basicConfig(

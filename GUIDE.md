@@ -157,6 +157,50 @@ GitHub Actions *is* used here for something else: running your tests on every pu
 
 ---
 
+## Step 8: cluster.py, from notebook to real code (2 hours)
+
+In `notebooks/01_embeddings.ipynb` you embedded headlines and grouped them
+with `AgglomerativeClustering`. Now the same idea becomes a tested module.
+
+Install the new dependencies first: `pip install -r requirements.txt`.
+
+Open `src/newscorr/cluster.py` and do the TODOs top to bottom:
+
+1. `text_for_embedding`: title + the first 300 characters of the body, so
+   vague or long headlines still land in the right group.
+2. `load_recent_articles`: only the last 48 hours, so last month's flood
+   doesn't join today's.
+3. `embed`: one batch call to the embedder.
+4. `cluster_embeddings`: the notebook code, plus the 0 and 1 article cases.
+5. `group_clusters`: keep groups that 2+ *different* outlets reported.
+6. `save_events`: write the `events` and `article_events` tables (read them in
+   `SCHEMA` in storage.py first).
+
+Test: `pytest tests/test_cluster.py -v`. Read `FakeEmbedder` in that file: it
+is the same dependency-injection trick as `FakeFetcher`, so the tests never
+download a model.
+
+When it's all green, run it on your real data:
+
+```bash
+python -m newscorr cluster
+python -m newscorr cluster --threshold 0.3     # stricter: fewer, tighter events
+python -m newscorr cluster --hours 24
+```
+
+```python
+>>> import numpy as np
+>>> a, b = np.array([1.0, 0]), np.array([0.8, 0.6])
+>>> 1 - a @ b          # cosine distance of two unit vectors: 0.2
+```
+
+**Learn:** embeddings, cosine distance, hierarchical (agglomerative)
+clustering, why a distance threshold beats picking the number of clusters,
+precision vs recall (lower threshold = purer events but more missed articles),
+many-to-many link tables.
+
+---
+
 ## Pushing to GitHub
 
 1. On github.com, click **New repository**. Name it `news-corroboration`.

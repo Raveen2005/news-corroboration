@@ -51,6 +51,24 @@ CREATE TABLE IF NOT EXISTS runs (
     new_articles  INTEGER DEFAULT 0,
     errors        INTEGER DEFAULT 0
 );
+
+-- STEP 8: events. An "event" is one real-world story (say, "floods in Colombo")
+-- that several outlets reported. cluster.py fills these two tables.
+CREATE TABLE IF NOT EXISTS events (
+    id               INTEGER PRIMARY KEY,
+    created_at       TEXT NOT NULL,          -- when the clustering run made it
+    headline         TEXT NOT NULL,          -- a representative title, for humans
+    first_published  TEXT,                   -- earliest published_at in the group
+    n_articles       INTEGER NOT NULL,
+    n_outlets        INTEGER NOT NULL        -- distinct outlets; 2+ means corroborated
+);
+
+-- Which articles belong to which event (a "many-to-many link table").
+CREATE TABLE IF NOT EXISTS article_events (
+    event_id    INTEGER NOT NULL REFERENCES events(id),
+    article_id  INTEGER NOT NULL REFERENCES articles(id),
+    PRIMARY KEY (event_id, article_id)
+);
 """
 
 
