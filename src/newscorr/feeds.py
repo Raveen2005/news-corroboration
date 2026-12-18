@@ -75,7 +75,7 @@ def parse_feed(content: str | bytes) -> list[FeedItem]:
     """Parse raw feed XML and return one FeedItem per usable entry.
 
     TODO:
-      1. parsed = feedparser.parse(content). Entries are in parsed.entries,
+      1. parsed = feedparser.parse(content). Entries are in parsed.entries,      
          and each entry works like a dict: entry.get("link"), entry.get("title"), ...
          Tip: try it in a Python shell on a real feed first and print an entry.
       2. Skip entries without a link or without a (stripped) title.
@@ -85,4 +85,17 @@ def parse_feed(content: str | bytes) -> list[FeedItem]:
            summary      -> entry.get("summary") or "" (stripped)
            published_at -> _to_iso(entry.get("published_parsed") or entry.get("updated_parsed"))
     """
-    raise NotImplementedError("Step 2: write parse_feed")
+    parsed = feedparser.parse(content)
+    items = []
+    for entry in parsed.entries:
+        link = entry.get("link")
+        title = (entry.get("title") or "").strip()
+        if not link or not title:
+            continue          # skip entries we can't use
+        items.append(FeedItem(
+            url=normalize_url(link),
+            title=title,
+            summary=(entry.get("summary") or "").strip(),
+            published_at=_to_iso(entry.get("published_parsed") or entry.get("updated_parsed")),
+        ))
+    return items

@@ -66,7 +66,10 @@ def sha256(text: str | None) -> str | None:
       - Collapse whitespace first (" ".join(text.split())) so "a  b" and "a b" match.
       - Return hashlib.sha256(cleaned.encode("utf-8")).hexdigest().
     """
-    raise NotImplementedError("Step 3: write sha256")
+    if not text:
+        return None                              # nothing to fingerprint
+    cleaned = " ".join(text.split())             # "a   b" becomes "a b"
+    return hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
 
 
 class Storage:
@@ -88,7 +91,10 @@ class Storage:
         parameters, and check whether .fetchone() returned something.
         Always use ? placeholders, never f-strings, to build SQL (SQL injection).
         """
-        raise NotImplementedError("Step 3: write has_url")
+        row = self.conn.execute(
+            "SELECT 1 FROM articles WHERE url = ?", (url,)
+        ).fetchone()
+        return row is not None                   # found a row means we already have it
 
     def add_article(
         self,
@@ -111,7 +117,16 @@ class Storage:
           - Call self.conn.commit() so the row is really saved.
           - The cursor returned by execute() has .rowcount: 1 if a row was added, 0 if not.
         """
-        raise NotImplementedError("Step 3: write add_article")
+        cur = self.conn.execute(
+            """INSERT OR IGNORE INTO articles
+               (outlet_id, url, title, feed_summary, body, published_at,
+                fetched_at, wire_hint, content_hash, status)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (outlet_id, url, title, feed_summary, body, published_at,
+             utcnow(), wire_hint, sha256(body), status),
+        )
+        self.conn.commit()                       # actually save it to disk
+        return cur.rowcount == 1                 # 1 = added, 0 = duplicate skipped
 
     def count_by_outlet(self) -> list[sqlite3.Row]:
         return self.conn.execute(
