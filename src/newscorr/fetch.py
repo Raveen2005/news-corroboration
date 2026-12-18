@@ -58,7 +58,24 @@ class PoliteFetcher:
              Store it in self._robots[base].
           4. return parser.can_fetch(self.user_agent, url)
         """
-        raise NotImplementedError("Step 5: write allowed")
+        parts = urlsplit(url)
+        base = f"{parts.scheme}://{parts.netloc}"   # e.g. "https://site.com"
+        parser = self._robots.get(base)
+        if parser is None:                           # first visit to this site
+            parser = RobotFileParser()
+            try:
+                resp = self._raw_get(base + "/robots.txt")
+                if resp.status in (401, 403):
+                    parser.disallow_all = True       # site says "keep out"
+                elif resp.status >= 400:
+                    parser.allow_all = True          # no robots.txt = no rules
+                else:
+                    parser.parse(resp.text.splitlines())
+            except requests.RequestException as e:
+                log.warning("could not read robots.txt for %s: %s", base, e)
+                parser.disallow_all = True           # when unsure, be cautious
+            self._robots[base] = parser              # remember it for next time
+        return parser.can_fetch(self.user_agent, url)
 
     # ---- HTTP ---------------------------------------------------------------
     def _wait_for_host(self, url: str) -> None:
@@ -71,7 +88,13 @@ class PoliteFetcher:
           - Record time.monotonic() as the new last request time for host.
         (time.monotonic() is a clock that never jumps backwards, good for measuring gaps.)
         """
-        raise NotImplementedError("Step 5: write _wait_for_host")
+        host = urlsplit(url).netloc
+        last = self._last_request_at.get(host)
+        if last is not None:
+            wait = self.per_host_delay - (time.monotonic() - last)
+            if wait > 0:
+                time.sleep(wait)                     # too soon, pause a moment
+        self._last_request_at[host] = time.monotonic()
 
     def _raw_get(self, url: str, headers: dict[str, str] | None = None) -> Response:
         """Given to you: wait politely, then do the actual HTTP GET."""
@@ -85,4 +108,7 @@ class PoliteFetcher:
         TODO: if not self.allowed(url), log it and return None.
         Otherwise return self._raw_get(url, headers).
         """
-        raise NotImplementedError("Step 5: write get")
+        if not self.allowed(url):
+            log.info("robots.txt disallows %s, skipping", url)
+            return None
+        return self._raw_get(url, headers)
