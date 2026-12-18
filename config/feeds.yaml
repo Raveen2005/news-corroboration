@@ -25,7 +25,7 @@ outlets:
   - id: dailymirror
     name: Daily Mirror (LK)
     country: lk
-    feeds: ["https://www.dailymirror.lk/RSS_Feeds/breaking-news/108"]
+    feeds: ["https://www.dailymirror.lk/rss/breaking_news/108"]
     wires: [AFP, Reuters]
     enabled: true
 
@@ -41,14 +41,14 @@ outlets:
     country: lk
     feeds: ["https://economynext.com/feed/"]
     wires: [Reuters]
-    enabled: true
+    enabled: false       # robots.txt disallows bots, so we respect that
 
   - id: newsfirst
     name: Newsfirst (English)
     country: lk
     feeds: ["https://english.newsfirst.lk/feed"]
     wires: []
-    enabled: true
+    enabled: false       # returns HTTP 403 (blocks bots)
 
   - id: island
     name: The Island
@@ -62,6 +62,34 @@ outlets:
     country: lk
     feeds: ["https://colombogazette.com/feed/"]
     wires: [AFP, Reuters]
+    enabled: false       # site was rebuilt and no longer serves an RSS feed
+
+  - id: dailyft
+    name: Daily FT
+    country: lk
+    feeds: ["https://www.ft.lk/rss/top-story/26"]
+    wires: [Reuters, AFP]
+    enabled: true
+
+  - id: newswire
+    name: Newswire
+    country: lk
+    feeds: ["https://www.newswire.lk/feed/"]
+    wires: []
+    enabled: true
+
+  - id: dailynews
+    name: Daily News (LK)
+    country: lk
+    feeds: ["https://www.dailynews.lk/feed/"]
+    wires: [AFP, Reuters]
+    enabled: true
+
+  - id: lbo
+    name: Lanka Business Online
+    country: lk
+    feeds: ["https://www.lankabusinessonline.com/feed/"]
+    wires: [Reuters]
     enabled: true
 
   # ---------- International ----------
