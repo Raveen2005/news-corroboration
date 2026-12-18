@@ -5,6 +5,7 @@
     python -m newscorr check-feeds          # test every feed URL in the config
     python -m newscorr stats                # what is in the database so far
     python -m newscorr cluster              # group recent articles into events (step 8)
+    python -m newscorr copies               # count independent sources per event (step 9)
 """
 
 from __future__ import annotations
@@ -90,6 +91,27 @@ def cmd_cluster(args) -> None:
             print(f"   [{a.outlet_id}] {a.title}")
 
 
+def cmd_copies(args) -> None:
+    from .copies import run_copies
+
+    cfg = load_config(args.config)
+    storage = Storage(cfg.settings.database_path)
+    results = run_copies(storage, threshold=args.threshold)
+    if not results:
+        print("No events yet. Run: python -m newscorr cluster")
+        return
+    headlines = dict(storage.conn.execute("SELECT id, headline FROM events").fetchall())
+    for event_id, groups in results:
+        outlets = {a.outlet_id for g in groups for a in g}
+        print(f"\n{headlines[event_id]}")
+        n = len(groups)
+        print(f"   {len(outlets)} outlets, {n} independent source{'s' if n != 1 else ''}")
+        for g in groups:
+            names = sorted({a.outlet_id for a in g})
+            note = "  (copies of one source)" if len(names) > 1 else ""
+            print(f"     - {' + '.join(names)}{note}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="newscorr")
     parser.add_argument("--config", default="config/feeds.yaml")
@@ -107,6 +129,10 @@ def main() -> None:
     p.add_argument("--min-outlets", type=int, default=2,
                    help="keep events reported by at least this many outlets (default 2)")
     p.set_defaults(func=cmd_cluster)
+    p = sub.add_parser("copies", help="count independent sources in each event")
+    p.add_argument("--threshold", type=float, default=0.6,
+                   help="shingle Jaccard that counts as a copy (default 0.6)")
+    p.set_defaults(func=cmd_copies)
 
     args = parser.parse_args()
     logging.basicConfig(

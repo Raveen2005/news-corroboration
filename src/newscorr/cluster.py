@@ -82,7 +82,17 @@ def load_recent_articles(storage: Storage, hours: int = DEFAULT_HOURS,
         (Comparing ISO strings works because they sort like the dates they are.)
       - Turn each row into an Article(...) and return the list.
     """
-    raise NotImplementedError("Step 8: write load_recent_articles")
+    if now is None:
+        now = datetime.now(timezone.utc)
+    cutoff = (now - timedelta(hours=hours)).isoformat(timespec="seconds")
+    rows = storage.conn.execute(
+        """SELECT id, outlet_id, title, body, published_at FROM articles
+           WHERE COALESCE(published_at, fetched_at) >= ?
+           ORDER BY id""",
+        (cutoff,),
+    ).fetchall()
+    return [Article(r["id"], r["outlet_id"], r["title"], r["body"], r["published_at"])
+            for r in rows]
 
 
 # ---- 2. text ------------------------------------------------------------------
@@ -98,7 +108,11 @@ def text_for_embedding(title: str, body: str | None, body_chars: int = BODY_CHAR
       - Otherwise collapse whitespace in the body (" ".join(body.split())),
         keep the first body_chars characters, and return f"{title}. {start}".
     """
-    raise NotImplementedError("Step 8: write text_for_embedding")
+    title = title.strip()
+    if not body:
+        return title
+    start = " ".join(body.split())[:body_chars]   # tidy spaces, keep the opening
+    return f"{title}. {start}"
 
 
 # ---- 3. embed -----------------------------------------------------------------
@@ -109,7 +123,8 @@ def embed(articles: list[Article], embedder: Embedder) -> np.ndarray:
     call embedder.encode(texts) once (one big batch is much faster than one at
     a time), and return np.asarray(...) of the result.
     """
-    raise NotImplementedError("Step 8: write embed")
+    texts = [text_for_embedding(a.title, a.body) for a in articles]
+    return np.asarray(embedder.encode(texts))    # one batch for all articles
 
 
 # ---- 4. cluster ---------------------------------------------------------------
@@ -128,7 +143,17 @@ def cluster_embeddings(embeddings: np.ndarray, threshold: float = DEFAULT_THRESH
     (Importing sklearn inside the function keeps `python -m newscorr collect`
     fast, because the collector never needs it.)
     """
-    raise NotImplementedError("Step 8: write cluster_embeddings")
+    n = len(embeddings)
+    if n == 0:
+        return []
+    if n == 1:
+        return [0]
+    from sklearn.cluster import AgglomerativeClustering
+
+    model = AgglomerativeClustering(
+        n_clusters=None, metric="cosine", linkage="average", distance_threshold=threshold,
+    )
+    return model.fit_predict(embeddings).tolist()
 
 
 # ---- 5. group -----------------------------------------------------------------
@@ -144,7 +169,12 @@ def group_clusters(articles: list[Article], labels: list[int],
         Why: one outlet posting two similar stories is not corroboration.
       - Sort the kept groups biggest first (sort(key=len, reverse=True)) and return them.
     """
-    raise NotImplementedError("Step 8: write group_clusters")
+    groups: dict[int, list[Article]] = {}
+    for article, label in zip(articles, labels):
+        groups.setdefault(label, []).append(article)
+    kept = [g for g in groups.values() if len({a.outlet_id for a in g}) >= min_outlets]
+    kept.sort(key=len, reverse=True)             # biggest events first
+    return kept
 
 
 # ---- 6. save ------------------------------------------------------------------
@@ -169,7 +199,24 @@ def save_events(storage: Storage, groups: list[list[Article]]) -> int:
             conn.executemany(sql, list_of_tuples) does many rows in one call.
       - storage.conn.commit() so it is really saved, then return len(groups).
     """
-    raise NotImplementedError("Step 8: write save_events")
+    conn = storage.conn
+    conn.execute("DELETE FROM article_events")   # links first, they point at events
+    conn.execute("DELETE FROM events")
+    created = utcnow()
+    for group in groups:
+        dates = [a.published_at for a in group if a.published_at]
+        cur = conn.execute(
+            """INSERT INTO events (created_at, headline, first_published, n_articles, n_outlets)
+               VALUES (?, ?, ?, ?, ?)""",
+            (created, group[0].title, min(dates) if dates else None,
+             len(group), len({a.outlet_id for a in group})),
+        )
+        conn.executemany(
+            "INSERT INTO article_events (event_id, article_id) VALUES (?, ?)",
+            [(cur.lastrowid, a.id) for a in group],
+        )
+    conn.commit()
+    return len(groups)
 
 
 # ---- all together (given) -------------------------------------------------------

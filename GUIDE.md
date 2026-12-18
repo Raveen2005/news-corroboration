@@ -201,6 +201,48 @@ many-to-many link tables.
 
 ---
 
+## Step 9: copies.py, how many sources are really independent? (2 hours)
+
+Step 8 says "4 outlets reported the climate fund story". But if Ada Derana
+copied the BBC and The Island copied Al Jazeera, that's **2 independent
+sources**. Ten sites repeating one AFP story is still one source. This step
+turns "count the websites" into "count the sources".
+
+No new dependencies. Open `src/newscorr/copies.py` and do the TODOs in order:
+
+1. `shingles`: chop a text into overlapping 5-word chunks.
+2. `jaccard`: how much two sets of chunks overlap (0 to 1).
+3. `is_copy`: same hash (step 3), same wire credit (step 4), same headline,
+   or a shingle Jaccard of 0.6 or more.
+4. `UnionFind.find` and `union`: join copies into groups, so that if A copied
+   B and B copied C, all three end up together.
+5. `source_groups`: compare every pair in an event and build the groups.
+6. `save_sources`: write `events.independent_sources` and
+   `article_events.source_group`.
+
+```python
+>>> {1, 2, 3} & {2, 3, 4}      # intersection: {2, 3}
+>>> {1, 2, 3} | {2, 3, 4}      # union: {1, 2, 3, 4}
+>>> words = "the cat sat on the mat".split()
+>>> [" ".join(words[i:i + 3]) for i in range(len(words) - 2)]
+```
+
+Test: `pytest tests/test_copies.py -v`. Then on real data:
+
+```bash
+python -m newscorr cluster      # make fresh events first
+python -m newscorr copies
+```
+
+Your existing news.db gets the two new columns automatically: read
+`Storage._migrate` in storage.py to see how (`ALTER TABLE`).
+
+**Learn:** shingling, Jaccard similarity, union-find (disjoint sets), why
+O(n²) pair comparison is fine for small events (and why MinHash exists for
+when it isn't), database migrations.
+
+---
+
 ## Pushing to GitHub
 
 1. On github.com, click **New repository**. Name it `news-corroboration`.

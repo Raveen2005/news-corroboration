@@ -60,13 +60,15 @@ CREATE TABLE IF NOT EXISTS events (
     headline         TEXT NOT NULL,          -- a representative title, for humans
     first_published  TEXT,                   -- earliest published_at in the group
     n_articles       INTEGER NOT NULL,
-    n_outlets        INTEGER NOT NULL        -- distinct outlets; 2+ means corroborated
+    n_outlets        INTEGER NOT NULL,       -- distinct outlets; 2+ means corroborated
+    independent_sources INTEGER              -- STEP 9: outlets left after merging copies
 );
 
 -- Which articles belong to which event (a "many-to-many link table").
 CREATE TABLE IF NOT EXISTS article_events (
     event_id    INTEGER NOT NULL REFERENCES events(id),
     article_id  INTEGER NOT NULL REFERENCES articles(id),
+    source_group INTEGER,                    -- STEP 9: same number = copies of one source
     PRIMARY KEY (event_id, article_id)
 );
 """
@@ -97,6 +99,22 @@ class Storage:
         self.conn = sqlite3.connect(path)
         self.conn.row_factory = sqlite3.Row  # lets you read rows like row["title"]
         self.conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Given to you: add columns that newer steps need to an older database file.
+
+        CREATE TABLE IF NOT EXISTS never changes a table that already exists, so a
+        news.db made before step 9 needs ALTER TABLE to get the new columns.
+        """
+        # f-strings are OK here only because these names are fixed in the code,
+        # never user input. (? placeholders can't be used for table/column names.)
+        for table, column, kind in [("events", "independent_sources", "INTEGER"),
+                                    ("article_events", "source_group", "INTEGER")]:
+            existing = {r["name"] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+            if column not in existing:
+                self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        self.conn.commit()
 
     def close(self) -> None:
         self.conn.close()
