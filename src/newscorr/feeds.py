@@ -43,7 +43,21 @@ def normalize_url(url: str) -> str:
       4. Rebuild with urlunsplit((scheme, netloc.lower(), path or "/", urlencode(pairs), "")).
          The last "" drops the #fragment.
     """
-    raise NotImplementedError("Step 2: write normalize_url")
+        # 1. Split the URL into its parts
+    parts = urlsplit(url.strip())
+
+    # 2. Keep only the query pairs that aren't tracking junk
+    pairs = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if not k.lower().startswith("utm_") and k.lower() not in TRACKING_PARAMS
+    ]
+
+    # 3. Force https (leave other schemes like ftp alone)
+    scheme = "https" if parts.scheme in ("http", "https") else parts.scheme
+
+    # 4. Rebuild it. Lowercase the domain, default the path to "/", and drop the #fragment
+    return urlunsplit((scheme, parts.netloc.lower(), parts.path or "/", urlencode(pairs), ""))
 
 
 def _to_iso(struct_time) -> str | None:
