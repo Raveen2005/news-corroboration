@@ -33,7 +33,8 @@ def extract_text(html: str, url: str | None = None) -> str | None:
     Then open tests/fixtures/sample_article.html and compare it with what
     trafilatura returns. That is the whole trick behind "boilerplate removal".
     """
-    raise NotImplementedError("Step 4: write extract_text")
+    return trafilatura.extract(html, url=url, include_comments=False,
+                               include_tables=False, favor_precision=True)
 
 
 def detect_wire(text: str | None) -> str | None:
@@ -47,4 +48,10 @@ def detect_wire(text: str | None) -> str | None:
       - If there is a match, name = match.group(1) or match.group(2),
         and return CANONICAL_WIRE[name.lower()] so "reuters" becomes "Reuters".
     """
-    raise NotImplementedError("Step 4: write detect_wire")
+    if not text:
+        return None                              # nothing to search
+    match = WIRE_PATTERN.search(text[:600])      # only look near the start
+    if match:
+        name = match.group(1) or match.group(2)  # short form like (AFP), or long form
+        return CANONICAL_WIRE[name.lower()]      # "reuters" -> "Reuters"
+    return None
